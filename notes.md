@@ -1,10 +1,11 @@
-# MED-103
-### Étape 1 - Comprendre, sans attendre lundi
-| L'emprunt a lieu le… | Date de retour calculée par le service | Date attendue par le test | Vert ou rouge ? |
-|---|---|---|---|
-| jeudi 26 novembre 2026 |jeudi 17 décembre 2026 |jeudi 17 décembre 2026 |Vert |
-| lundi 23 novembre 2026 |mardi 15 décembre 2026 |lundi 14 décembre 2026 |Rouge |
+# MED-104
+### Questions
+- pourquoi un vrai PostgreSQL plutôt qu'une base en mémoire ? 
 
-### Étape 3 - Corriger et prouver
-la date dans les tests est fixée un jeudi
-ajout d'un test pour verification : emprunter un lundi, retour un mardi
+=> Base H2 ne se comporte pas comme une base postgres (types, syntaxe). 
+le test d'integration est utile car utilise une bdd avec meme schema.sql que la prod donc tests plus fiables et iso.
+
+- Que se passe-t-il si quelqu'un supprime la variable MEDIATHEQUE_DB_URL du workflow ? La CI le détecte-t-elle ?
+
+=> avec @EnabledIfEnvironmentVariable(named = "MEDIATHEQUE_DB_URL", matches = ".+") en début des tests, si la variable est absente les tests sont skipped et le job reste vert.
+La CI ne détecte rien.
