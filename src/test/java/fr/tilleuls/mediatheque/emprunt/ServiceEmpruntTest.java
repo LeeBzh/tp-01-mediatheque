@@ -7,15 +7,20 @@ import fr.tilleuls.mediatheque.model.Emprunt;
 import fr.tilleuls.mediatheque.model.TypeDocument;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ServiceEmpruntTest {
+    private static final LocalDate JEUDI = LocalDate.of(2026, 11, 26);
+    private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
+    private static final Clock HORLOGE = Clock.fixed(JEUDI.atStartOfDay(PARIS).toInstant(), PARIS);
 
     private final EmpruntRepository repository = new EmpruntRepositoryEnMemoire();
-    private final ServiceEmprunt service = new ServiceEmprunt(repository);
+    private final ServiceEmprunt service = new ServiceEmprunt(repository, HORLOGE);
 
     private final Adherent adulte = new Adherent("A-0042", "Jeanne Martin", Categorie.ADULTE);
 
@@ -23,21 +28,21 @@ class ServiceEmpruntTest {
     void un_livre_est_emprunte_pour_trois_semaines() {
         Emprunt emprunt = service.emprunter(adulte, livre("L-0001"));
 
-        assertEquals(LocalDate.now().plusDays(21), emprunt.dateRetourPrevue());
+        assertEquals(JEUDI.plusDays(21), emprunt.dateRetourPrevue());
     }
 
     @Test
     void une_bd_est_empruntee_pour_deux_semaines() {
         Emprunt emprunt = service.emprunter(adulte, new Document("B-0001", "Astérix chez les Bretons", TypeDocument.BD));
 
-        assertEquals(LocalDate.now().plusDays(14), emprunt.dateRetourPrevue());
+        assertEquals(JEUDI.plusDays(14), emprunt.dateRetourPrevue());
     }
 
     @Test
     void un_dvd_est_emprunte_pour_une_semaine() {
         Emprunt emprunt = service.emprunter(adulte, new Document("V-0001", "Le Voyage de Chihiro", TypeDocument.DVD));
 
-        assertEquals(LocalDate.now().plusDays(7), emprunt.dateRetourPrevue());
+        assertEquals(JEUDI.plusDays(7), emprunt.dateRetourPrevue());
     }
 
     @Test
@@ -91,6 +96,16 @@ class ServiceEmpruntTest {
         LocalDate samedi = LocalDate.of(2026, 5, 9);
 
         assertEquals(samedi, ServiceEmprunt.premierJourDOuverture(samedi));
+    }
+
+    @Test
+    void un_retour_qui_tombe_un_lundi_est_reporte_au_mardi() {
+        LocalDate lundi = LocalDate.of(2026, 11, 23);
+        Clock horlogeLundi = Clock.fixed(lundi.atStartOfDay(PARIS).toInstant(), PARIS);
+
+        Emprunt emprunt = new ServiceEmprunt(repository, horlogeLundi).emprunter(adulte, livre("L-0001"));
+
+        assertEquals(LocalDate.of(2026, 12, 15), emprunt.dateRetourPrevue());
     }
 
     private static Document livre(String code) {
